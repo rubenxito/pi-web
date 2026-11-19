@@ -1,0 +1,75 @@
+/*
+ * My personal chat look. Nothing here is shared with upstream: this file is my
+ * own, so updating pi-web can never conflict with it. To undo everything, delete
+ * the `import "./personal-chat.css";` line in app/layout.tsx.
+ *
+ * It changes one thing: the little box around code words inside a sentence
+ * (the "chip"). Everything else in the app stays as upstream draws it.
+ *
+ * All the values below come from the current theme, so switching theme in
+ * Settings changes them too.
+ *
+ *
+ * AFTER A PULL OF PI-WEB'S LATEST (merging upstream into this branch)
+ * Nothing here can conflict by itself: upstream never edits this file. What can
+ * break is the link between this file and the app. Check these three, in order.
+ *
+ * 1. Is the import still there? Look at the top of app/layout.tsx for
+ *    `import "./personal-chat.css";`. If a merge dropped it or moved the other
+ *    stylesheets around, put it back as the last stylesheet imported, so these
+ *    rules still load after the app's own.
+ *
+ * 2. Does the chip still get styled? Both selectors below name the class
+ *    `markdown-inline-code`, which comes from components/MarkdownBody.tsx. If
+ *    upstream renames that class, the chip quietly goes back to how upstream
+ *    draws it: rename it in both selectors too, and nowhere else.
+ *
+ * 3. Does something else win instead? If the chip looks like upstream's again
+ *    but step 2 matched, a component somewhere may paint its own <style> later
+ *    in the page, which beats a stylesheet. Then make the selectors below more
+ *    specific (add the parent element, or a second class) rather than reaching
+ *    for !important, which would need escalating at every future merge.
+ *
+ * A new theme in Settings needs nothing: the colours come from that theme's own
+ * --bg and --accent.
+ */
+
+
+/* Fallback: what a browser shows if it cannot do the fancier colours below.
+   Keep it roughly close to the final look. */
+.markdown-body code.markdown-inline-code {
+  /* No frame around the chip; the background colour marks it. */
+  box-shadow: none;
+
+  /* Chip background. The second number is how much page background is kept:
+     150% means very light, 100% means an even mix, 70% means more accent. */
+  background: color-mix(in srgb, var(--bg) 150%, var(--accent));
+
+  /* Chip text: the theme's accent colour, unmodified (the block below changes
+     its brightness). */
+  color: var(--accent);
+}
+
+
+/* The real look, for browsers that support it. Same selector, so these two
+   lines win over the ones above. */
+@supports (color: oklch(from red l c h)) {
+  .markdown-body code.markdown-inline-code {
+    /* Chip background, made from the theme's accent in a dark version.
+
+       0.22 max = how dark the chip is: 0.1 is nearly black, 0.4 is a soft panel.
+       70%   = how much page background shows through: lower it (55%) for a
+               stronger accent colour in the chip, raise it (85%) for subtler.
+       0.1 h   = the least colour the accent keeps, so the hue stays visible in
+               themes whose accent is almost grey. */
+    background: color-mix(in oklch, var(--bg) 40%, oklch(from var(--accent) 0.1 max(c, 0.2) h));
+
+    /* Chip text, from the accent as well.
+
+       0.7 max = brightness: 1 is exactly the theme's accent, 0.5 is dimmer,
+               1.2 is brighter.
+       0.12 h = the least colour the text keeps, so it still reads as the
+               theme's hue; raise it (0.16) if the colour is too weak. */
+    color: oklch(from var(--accent) calc(l * 0.7) max(c, 0.05) h);
+  }
+}

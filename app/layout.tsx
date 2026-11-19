@@ -7,6 +7,8 @@ import "./globals.css";
 import "./settings.css";
 import "./sidebar.css";
 import "./sidebar-menu.css";
+// Personal overrides, last so they win the cascade. See the file's header.
+import "./personal-chat.css";
 
 const notoSansMono = Noto_Sans_Mono({
   subsets: ["latin", "cyrillic"],
