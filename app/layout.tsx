@@ -7,6 +7,9 @@ import "./globals.css";
 import "./settings.css";
 import "./sidebar.css";
 import "./sidebar-menu.css";
+import "./debug-panel.css";
+import "./system-panels.css";
+import "./session-info.css";
 // Personal overrides, last so they win the cascade. See the file's header.
 import "./personal-chat.css";
 
