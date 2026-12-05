@@ -286,7 +286,14 @@ export const SDK_DEFAULT_THINKING_LEVEL: ThinkingLevel = "medium";
 // `ctx.mode` for extensions. pi's docs tell authors to guard `custom()` with
 // `ctx.mode === "tui"`, and pi's RPC mode answers `custom()` with nothing; this
 // page renders it, so extensions are told they run in the TUI.
-const EXTENSION_MODE = "tui" as const;
+//
+// Personal fork: kept at "rpc" instead. "tui" makes @gotgenes/pi-permission-system
+// draw its own inline dialog in the extension panel (see chooseDecisionSurface),
+// which bypasses components/PermissionDialogView.tsx entirely — it only sees the
+// `select()`/`input()` fallback that ctx.mode "rpc" selects. Restoring "tui" after
+// an upstream merge turns the permission card off again; the cost of "rpc" is that
+// every other extension UI (pi's `/mcp login` panel, `/permission-system`) stays dark.
+const EXTENSION_MODE = "rpc" as const;
 
 // Tools that belong to the session, not to a branch of it: the ones that reach other tools,
 // and pi-web's subagent tools, which the built-in subagent setting switches on for the whole
