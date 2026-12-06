@@ -196,9 +196,8 @@ export function ModelSelector({
         gap: 7,
         width: "100%",
         minWidth: 0,
-        height: 34,
+        minHeight: 34,
         padding: "0 9px",
-        overflow: "hidden",
         border: "1px solid var(--border)",
         borderRadius: 5,
         background: locked ? "var(--bg-panel)" : "var(--bg)",
@@ -213,11 +212,10 @@ export function ModelSelector({
         justifyContent: isMobile ? "flex-start" : undefined,
         gap: 6,
         width: isMobile ? "100%" : undefined,
-        maxWidth: isMobile ? "100%" : 220,
+        maxWidth: "100%",
         // As tall as ChatInput's other controls: 44px on a phone.
-        height: isMobile ? 44 : 32,
+        minHeight: isMobile ? 44 : 32,
         padding: isMobile ? "8px 10px" : "8px 12px",
-        overflow: "hidden",
         border: "none",
         borderRadius: 9,
         background: open ? "var(--bg-hover)" : "none",
@@ -297,7 +295,7 @@ export function ModelSelector({
             <line x1="1" y1="9" x2="4" y2="9" /><line x1="1" y1="14" x2="4" y2="14" />
           </svg>
         )}
-        <span style={{ flex: 1, minWidth: 0, overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{currentName}</span>
+        <span style={{ flex: 1, minWidth: 0, overflowWrap: "anywhere" }}>{currentName}</span>
         {variant === "field" && (
           <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={{ flexShrink: 0, color: "var(--text-dim)" }}>
             <polyline points="6 9 12 15 18 9" />

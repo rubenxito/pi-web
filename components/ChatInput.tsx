@@ -2639,6 +2639,8 @@ export const ChatInput = memo(forwardRef<ChatInputHandle, Props>(function ChatIn
           gridTemplateColumns: isMobile ? "minmax(0, 1fr) auto" : undefined,
           alignItems: "center",
           gap: 6,
+          flexWrap: isMobile ? "nowrap" : "wrap",
+          rowGap: 6,
         }}>
 
           {/* LEFT: attach + model selector (idle) or steer/followup toggle (streaming) */}
