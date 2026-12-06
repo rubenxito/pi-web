@@ -47,6 +47,7 @@ import { MarkdownBody } from "./MarkdownBody";
 import { ChatInput, type ChatInputHandle } from "./ChatInput";
 import { getUserMessageDraftImages, getUserMessageText } from "@/lib/composer-images";
 import { DirectoryPicker } from "./DirectoryPicker";
+import { isLocalModel } from "@/lib/local-models";
 import { ChatMinimap, useMessageRefs } from "./ChatMinimap";
 import { QuoteSelectionPopover } from "./QuoteSelectionPopover";
 import { ExtensionStatusBar } from "./ExtensionStatusBar";
@@ -1015,6 +1016,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
     <WebCardContext.Provider value={webCardContext}>
     <div
       className="chat-content relative flex h-full min-w-0 flex-col overflow-hidden"
+      // Mine: the column carries its own model's verdict, so app/local-models.ts
+      // and the `data-local-model` rules in app/personal-chat.css can colour it.
+      // Read from the model this chat already displays, never inferred.
+      data-local-model={isLocalModel(displayModelValue?.provider ?? null, displayModelValue?.modelId ?? null) ? "" : undefined}
       style={{ paddingBottom: "env(safe-area-inset-bottom)" }}
       onDragEnter={handleDragEnter}
       onDragOver={handleDragOver}

@@ -1,9 +1,8 @@
 import type { Metadata, Viewport } from "next";
 import { Noto_Sans_Mono } from "next/font/google";
 import { PwaRegistration } from "@/components/PwaRegistration";
-// Mine: marks the page when the open chat runs on a local model.
-// See components/LocalModelMarker.tsx and the local-model block in personal-chat.css.
-import { LocalModelMarker } from "@/components/LocalModelMarker";
+// Mine: marks the sidebar's rows for chats that ran on a local model.
+import { LocalSessionRows } from "@/components/LocalSessionRows";
 import { THEME_INIT_SCRIPT } from "@/lib/theme";
 import "katex/dist/katex.min.css";
 import "./globals.css";
@@ -81,7 +80,7 @@ export default function RootLayout({
       </head>
       <body translate="no" className="notranslate" suppressHydrationWarning>
         {children}
-        <LocalModelMarker />
+        <LocalSessionRows />
         <PwaRegistration />
       </body>
     </html>
