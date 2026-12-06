@@ -14,7 +14,7 @@
 /* The orange, mixed from the theme's own colours so all thirteen themes stay
    legible. On <html>, so a sidebar row can use them while a cloud chat is open. */
 html {
-  --local-hue: #1ed2d2;
+  --local-hue: #be781b;
   --local-accent: color-mix(in srgb, var(--local-hue) 62%, var(--text));
   --local-accent-contrast: var(--bg);
   --local-border: color-mix(in srgb, var(--local-hue) 55%, var(--border));
