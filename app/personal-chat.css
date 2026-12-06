@@ -3,8 +3,10 @@
  * own, so updating pi-web can never conflict with it. To undo everything, delete
  * the `import "./personal-chat.css";` line in app/layout.tsx.
  *
- * It changes one thing: the little box around code words inside a sentence
- * (the "chip"). Everything else in the app stays as upstream draws it.
+ * It changes two things: the little box around code words inside a sentence
+ * (the "chip"), and the composer's colour on a chat that runs on a local model
+ * (that block is first; components/LocalModelMarker.tsx switches it on).
+ * Everything else in the app stays as upstream draws it.
  *
  * All the values below come from the current theme, so switching theme in
  * Settings changes them too.
@@ -34,6 +36,119 @@
  * --bg and --accent.
  */
 
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   LOCAL MODEL: the composer goes burnt orange
+   ═══════════════════════════════════════════════════════════════════════════
+
+   On when components/LocalModelMarker.tsx sets `data-local-model` on <html>,
+   which it does only for a chat running on a local provider. Cloud chats get
+   no attribute, so every rule below is simply skipped and pi-web looks stock.
+
+   Nothing here overrides a declaration. The composer, the Send button and the
+   model chip are drawn with inline styles, but each one reads these shared
+   values, so shifting the value repaints them without touching the element
+   and without !important. Rename a value upstream and the orange stops
+   appearing — the chat still works.
+
+   AFTER A PULL: check `data-local-model` reaches <html> first. If the composer
+   stopped turning orange while it does, one of these value names changed:
+   `--accent`, `--accent-contrast`, `--border`, `--bg`, `--bg-panel`,
+   `--text-muted`, or the class `chat-content` / `chat-input-shell` /
+   `chat-input-controls` / `model-selector` / `chat-composer-row`.
+
+   No theme is named here. pi-web ships thirteen (light, mist, lilac, sand, rose,
+   dark, pine, dusk, ember, slate, contrast-light, contrast-dark, zenburn), so
+   naming them would go stale and would silently show the wrong colours for
+   any other one — which is exactly how this went white the first time, since
+   only one of the thirteen is called "dark". Instead every value below is
+   mixed from one orange and the theme's own colours: mixed toward --text the
+   orange goes dark on a light theme and pale on a dark one, and --bg is
+   already the colour that reads on top of an accent in either direction. */
+
+html[data-local-model] {
+  /* The single orange everything here is built from. */
+  --local-hue: #d2691e;
+
+  /* Send fill; and the label that sits on it, which is the page's own
+     background — dark in a dark theme, white in a light one. */
+  --local-accent: color-mix(in srgb, var(--local-hue) 62%, var(--text));
+  --local-accent-contrast: var(--bg);
+
+  /* The box's border, and a wash for its fill: the theme's background with a
+     little orange in it, never a fixed colour. `--local-fill-strong` is the
+     same wash, stronger: it is the warm end of the gradient below. */
+  --local-border: color-mix(in srgb, var(--local-hue) 55%, var(--border));
+  --local-fill: color-mix(in srgb, var(--local-hue) 7%, var(--bg));
+  --local-fill-strong: color-mix(in srgb, var(--local-hue) 22%, var(--bg));
+
+  /* Send with an empty composer. Kept as a colour of its own rather than mixed
+     from `--bg`, so it does not depend on what the box's background is. */
+  --local-send-idle: color-mix(in srgb, var(--local-hue) 24%, var(--local-fill));
+
+  /* The model name beside the chip. */
+  --local-ink: color-mix(in srgb, var(--local-hue) 70%, var(--text));
+}
+
+/* The chat window itself: the column holding the conversation and the
+   composer. Nothing in it paints an opaque background — the transcript's
+   scroller is transparent and so is the composer's fieldset — so the warm
+   colour shows through the whole column instead of sitting behind one element.
+
+   The orange gathers at the bottom edge and is gone by half the column's
+   height: the rest of the window stays the theme's own background, so the
+   colour marks the place you type from without tinting the page you read. */
+html[data-local-model] .chat-content {
+  background-image: linear-gradient(to top, var(--local-fill-strong) 0%, transparent 50%);
+}
+
+/* The composer's box and its Send button. The box takes the same flat wash as
+   the column it sits in; `--bg` is a colour here, never an image, so the empty
+   Send below could have mixed from it — it keeps its own value instead, which
+   is one less thing to break if the box ever changes. */
+html[data-local-model] .chat-input-shell {
+  --accent: var(--local-accent);
+  --accent-contrast: var(--local-accent-contrast);
+  --border: var(--local-border);
+  --bg: var(--local-fill);
+}
+
+/* Send with an empty composer: a flat warm fill, with the theme's dim label so
+   it still reads as inactive. The enabled state is `--accent`, so the two stay
+   a pair in every theme. */
+html[data-local-model] .chat-composer-row {
+  --bg-panel: var(--local-send-idle);
+}
+
+/* The model chip alone. The right-hand controls read the same --text-muted, so
+   shifting it here rather than on the composer keeps "medium", "configured"
+   and "Compact" stock. */
+html[data-local-model] .chat-input-controls .model-selector {
+  --text-muted: var(--local-ink);
+}
+
+/* The (local) tag. Upstream draws nothing here, so there is nothing to fight.
+   The footer chip's button holds an icon and the name, and nothing after it
+   (the chevron belongs to the new-session variant), so the tag lands right
+   beside the name. Wording is the `content` value: `local` in a pill, not
+   `(local)`, because the pill already encloses it. No border: the fill alone
+   marks it, in the same orange-and-label pairing as the Send button. */
+html[data-local-model] .chat-input-controls .model-selector > button::after {
+  content: "local";
+  flex-shrink: 0;
+  padding: 1px 7px;
+  border-radius: 999px;
+  background: var(--local-accent);
+  color: var(--local-accent-contrast);
+  font-size: 10px;
+  font-weight: 500;
+  line-height: 1.5;
+  letter-spacing: 0.02em;
+  white-space: nowrap;
+}
+
+
+/* ── The code chip ───────────────────────────────────────────────────────── */
 
 /* Fallback: what a browser shows if it cannot do the fancier colours below.
    Keep it roughly close to the final look. */
