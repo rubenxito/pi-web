@@ -25,6 +25,7 @@ import { PermissionDialogView, PermissionReasonView, isPermissionDenyReasonInput
 import { applyTerminalModifiers, terminalExtraKeySequence, type TerminalExtraKey } from "@/lib/terminal-extra-keys";
 import {
   collapsesProcessDetails,
+  foldsIntoProcessDetails,
   countToolCallBlocks,
   getDisplayableAssistantBlocks,
   getTurnAnchors,
@@ -1253,6 +1254,45 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 let processToolCount = 0;
                 let processRefIdx: number | undefined;
                 let revealProcess = false;
+                // Mine (_rubdocs/process-text-steps.md): a step with text shows in the open and
+                // closes the fold before it, so a turn can hold several Process details groups.
+                // The messages inside the fold being collected, for its header's sums.
+                const foldedIndices: number[] = [];
+                let processGroupCount = 0;
+                let turnHasProcessViews = false;
+                const pushProcessGroup = () => {
+                  turnHasProcessViews ||= processViews.length > 0;
+                  // Only notice lines, from steps that show nothing else: no fold for them.
+                  if (processMessageCount === 0) rendered.push(...processViews);
+                  else if (processViews.length > 0) {
+                    const answered = collapsesProcessDetails(finalAnswerMessage);
+                    // The steps inside the fold: the final message's own notices and usage go under its answer.
+                    const foldedMessages = foldedIndices.map((i) => messages[i]);
+                    const groupRefIdx = processRefIdx;
+                    rendered.push(
+                      <div
+                        key={`process-group-${messageKeys[groupStartIdx]}-${processGroupCount}`}
+                        ref={groupRefIdx === undefined ? undefined : (el) => { messageRefs.current[groupRefIdx] = el; }}
+                      >
+                        {/* Re-key on answer availability: useState reads defaultExpanded only
+                            on mount, so a turn first rendered without an answer (expanded)
+                            would otherwise stay open once its answer shows up, e.g. when
+                            switching between an answered and an unanswered leaf of the same
+                            turn. Manual toggles survive every other re-render. */}
+                        <ProcessDetailsGroup key={answered ? "answered" : "unanswered"} messageCount={processMessageCount} toolCallCount={processToolCount} durationMs={turnDurationMs} cost={sumCost(foldedMessages)} cacheMisses={summarizeCacheMisses(foldedMessages)} defaultExpanded={!answered} reveal={revealProcess} t={t}>
+                          {processViews}
+                        </ProcessDetailsGroup>
+                      </div>,
+                    );
+                    processGroupCount += 1;
+                  }
+                  processViews.length = 0;
+                  foldedIndices.length = 0;
+                  processMessageCount = 0;
+                  processToolCount = 0;
+                  processRefIdx = undefined;
+                  revealProcess = false;
+                };
 
                 for (let processIdx = userIdx + 1; processIdx <= finalAssistantIdx; processIdx++) {
                   const processMessage = messages[processIdx];
@@ -1274,9 +1314,22 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     if (notices.length > 0) processViews.push(<TranscriptNoticeLines key={`process-notices-${messageKeys[processIdx]}`} notices={notices} />);
                     continue;
                   }
+                  if (!foldsIntoProcessDetails(blocks)) {
+                    // Shown in the open, in its place; the fold collected so far ends above it.
+                    pushProcessGroup();
+                    rendered.push(renderMessage(processIdx, {
+                      attachRef: processIdx === finalAssistantIdx ? false : undefined,
+                      keyPrefix: processIdx === finalAssistantIdx ? "process" : "message",
+                      messageOverride: message,
+                      showTimestamp: false,
+                      withNotices,
+                    }));
+                    continue;
+                  }
                   processRefIdx ??= visibleRefIndexByMessage.get(processIdx);
                   processToolCount += countToolCallBlocks(blocks);
                   processMessageCount += 1;
+                  foldedIndices.push(processIdx);
                   revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || blocks.includes(searchBlock)));
                   processViews.push(renderMessage(processIdx, {
                     attachRef: false,
@@ -1287,28 +1340,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   }));
                 }
 
-                // Only notice lines, from steps that show nothing else: no fold for them.
-                if (processMessageCount === 0) rendered.push(...processViews);
-                else if (processViews.length > 0) {
-                  const answered = collapsesProcessDetails(finalAnswerMessage);
-                  // The steps inside the fold: the final message's own notices and usage go under its answer.
-                  const foldedMessages = messages.slice(userIdx + 1, finalAnswerMessage ? finalAssistantIdx : finalAssistantIdx + 1);
-                  rendered.push(
-                    <div
-                      key={`process-group-${messageKeys[groupStartIdx]}`}
-                      ref={processRefIdx === undefined ? undefined : (el) => { messageRefs.current[processRefIdx] = el; }}
-                    >
-                      {/* Re-key on answer availability: useState reads defaultExpanded only
-                          on mount, so a turn first rendered without an answer (expanded)
-                          would otherwise stay open once its answer shows up, e.g. when
-                          switching between an answered and an unanswered leaf of the same
-                          turn. Manual toggles survive every other re-render. */}
-                      <ProcessDetailsGroup key={answered ? "answered" : "unanswered"} messageCount={processMessageCount} toolCallCount={processToolCount} durationMs={turnDurationMs} cost={sumCost(foldedMessages)} cacheMisses={summarizeCacheMisses(foldedMessages)} defaultExpanded={!answered} reveal={revealProcess} t={t}>
-                        {processViews}
-                      </ProcessDetailsGroup>
-                    </div>,
-                  );
-                }
+                pushProcessGroup();
 
                 if (finalAnswerMessage) {
                   // Each tool call is stored as its own assistant entry, so the
@@ -1327,7 +1359,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     messageOverride: finalAnswerMessage,
                     writtenFiles,
                     // Without process details the turn's time goes under the answer.
-                    turnDurationMs: processViews.length === 0 ? turnDurationMs : undefined,
+                    turnDurationMs: turnHasProcessViews ? undefined : turnDurationMs,
                     recoverTruncation: endIdx === messages.length && !isStreaming && !hasAssistantAnswer(finalAnswerMessage),
                   }));
                 }

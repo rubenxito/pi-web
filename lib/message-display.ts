@@ -257,6 +257,18 @@ export function collapsesProcessDetails(answer: AssistantMessage | null): boolea
 }
 
 /**
+ * Whether a turn's step folds into Process details. Only thinking and tool
+ * calls do: text or an image the model wrote between tool calls is shown in
+ * the open, in its place, so a reply that goes on after a tool call is not
+ * hidden above the fold's header with only its last part left visible.
+ */
+export function foldsIntoProcessDetails(blocks: AssistantContentBlock[]): boolean {
+  return !blocks.some((block) => (
+    block.type === "image" || (block.type === "text" && block.text.trim().length > 0)
+  ));
+}
+
+/**
  * How many of a running `!` command's last lines show under its card, and how many rows
  * once wrapped: pi's TUI previews `PREVIEW_LINES` (20) and cuts them to as many visual lines.
  */
