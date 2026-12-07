@@ -27,7 +27,7 @@
  */
 
 /** Provider ids that always mean cloud, whatever the model is. */
-const CLOUD_PROVIDERS = ["ollama-cloud"];
+const CLOUD_PROVIDERS = ["ollama-cloud", "opencode-go"];
 
 /** Ollama's marker for a model that runs on their servers behind the local API. */
 const CLOUD_MODEL_SUFFIX = ":cloud";
