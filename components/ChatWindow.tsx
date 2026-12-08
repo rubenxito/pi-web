@@ -1258,7 +1258,9 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                 // closes the fold before it, so a turn can hold several Process details groups.
                 // The messages inside the fold being collected, for its header's sums.
                 const foldedIndices: number[] = [];
-                let processGroupCount = 0;
+                // The key of the first step that entered the group being collected: a custom
+                // message can open a group, so the first folded step is not always first.
+                let groupFirstKey: string | undefined;
                 let turnHasProcessViews = false;
                 const pushProcessGroup = () => {
                   turnHasProcessViews ||= processViews.length > 0;
@@ -1269,9 +1271,12 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     // The steps inside the fold: the final message's own notices and usage go under its answer.
                     const foldedMessages = foldedIndices.map((i) => messages[i]);
                     const groupRefIdx = processRefIdx;
+                    // A snapshot, not the array: the loop keeps collecting into processViews,
+                    // and clearing it would empty every fold React has yet to render.
+                    const groupViews = processViews.slice();
                     rendered.push(
                       <div
-                        key={`process-group-${messageKeys[groupStartIdx]}-${processGroupCount}`}
+                        key={`process-group-${groupFirstKey ?? messageKeys[groupStartIdx]}`}
                         ref={groupRefIdx === undefined ? undefined : (el) => { messageRefs.current[groupRefIdx] = el; }}
                       >
                         {/* Re-key on answer availability: useState reads defaultExpanded only
@@ -1280,11 +1285,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                             switching between an answered and an unanswered leaf of the same
                             turn. Manual toggles survive every other re-render. */}
                         <ProcessDetailsGroup key={answered ? "answered" : "unanswered"} messageCount={processMessageCount} toolCallCount={processToolCount} durationMs={turnDurationMs} cost={sumCost(foldedMessages)} cacheMisses={summarizeCacheMisses(foldedMessages)} defaultExpanded={!answered} reveal={revealProcess} t={t}>
-                          {processViews}
+                          {groupViews}
                         </ProcessDetailsGroup>
                       </div>,
                     );
-                    processGroupCount += 1;
                   }
                   processViews.length = 0;
                   foldedIndices.length = 0;
@@ -1292,6 +1296,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   processToolCount = 0;
                   processRefIdx = undefined;
                   revealProcess = false;
+                  groupFirstKey = undefined;
                 };
 
                 for (let processIdx = userIdx + 1; processIdx <= finalAssistantIdx; processIdx++) {
@@ -1301,6 +1306,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                     if (isHiddenCustomMessage(processMessage)) continue;
                     revealProcess ||= Boolean(pendingSearchScroll && pendingSearchScroll.entryId === entryIds[processIdx]);
                     processMessageCount += 1;
+                    groupFirstKey ??= messageKeys[processIdx];
                     processViews.push(renderMessage(processIdx, { attachRef: false, keyPrefix: "process" }));
                     continue;
                   }
@@ -1311,7 +1317,10 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   const blocks = getDisplayableAssistantBlocks(message);
                   if (blocks.length === 0) {
                     const notices = withNotices ? getTranscriptNotices(processMessage) : [];
-                    if (notices.length > 0) processViews.push(<TranscriptNoticeLines key={`process-notices-${messageKeys[processIdx]}`} notices={notices} />);
+                    if (notices.length > 0) {
+                      groupFirstKey ??= messageKeys[processIdx];
+                      processViews.push(<TranscriptNoticeLines key={`process-notices-${messageKeys[processIdx]}`} notices={notices} />);
+                    }
                     continue;
                   }
                   if (!foldsIntoProcessDetails(blocks)) {
@@ -1330,6 +1339,7 @@ export function ChatWindow({ session, searchTarget, onSearchTargetHandled, initi
                   processToolCount += countToolCallBlocks(blocks);
                   processMessageCount += 1;
                   foldedIndices.push(processIdx);
+                  groupFirstKey ??= messageKeys[processIdx];
                   revealProcess ||= Boolean(pendingSearchScroll && entryIds[processIdx] === pendingSearchScroll.entryId && (!searchBlock || blocks.includes(searchBlock)));
                   processViews.push(renderMessage(processIdx, {
                     attachRef: false,

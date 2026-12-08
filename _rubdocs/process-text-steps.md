@@ -24,6 +24,12 @@ only the closing line visible; the rest hides behind the header, looking like a 
 
 Search for `foldsIntoProcessDetails` to find both seams.
 
+One rule the grouping depends on: a fold's body is a **snapshot** (`processViews.slice()` taken in
+`pushProcessGroup()`), never the live array — the loop keeps collecting into `processViews` and clears
+it after each fold, and JSX holds the reference, so passing the array itself renders every later fold
+empty. If an upstream merge reshapes this block, keep the snapshot and the per-group key (the first
+message that entered the group, not a positional counter: a custom message can open a group).
+
 ## After every upstream merge
 
 1. `grep -n foldsIntoProcessDetails lib/message-display.ts components/ChatWindow.tsx` — both hits must be
